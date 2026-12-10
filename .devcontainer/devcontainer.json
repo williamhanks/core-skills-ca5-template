@@ -1,0 +1,12 @@
+{
+  "name": "CA5 Cloud Data Support Ticket",
+  "image": "mcr.microsoft.com/devcontainers/universal:6.1-linux",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "Events dashboard",
+      "onAutoForward": "notify"
+    }
+  }
+}
+

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Harbourview Events Dashboard</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #17324d;
+        --muted: #587086;
+        --line: #cbd9e5;
+        --surface: #ffffff;
+        --wash: #edf6fb;
+        --accent: #007f77;
+        --danger: #a3382a;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        color: var(--ink);
+        background: linear-gradient(150deg, #dff3f1 0%, var(--wash) 55%, #f8fbfd 100%);
+        min-height: 100vh;
+      }
+      main { max-width: 1050px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+      header { display: flex; gap: 1rem; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+      h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -0.04em; }
+      .eyebrow { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
+      .lede { color: var(--muted); max-width: 42rem; font-size: 1.1rem; }
+      .summary { background: var(--ink); color: white; border-radius: 1rem; padding: 1rem 1.25rem; min-width: 12rem; }
+      .summary strong { display: block; font-size: 2rem; }
+      .panel { margin-top: 2rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1.25rem; overflow: hidden; box-shadow: 0 1.25rem 3rem rgba(23, 50, 77, 0.09); }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 0.9rem 1rem; text-align: left; border-bottom: 1px solid var(--line); }
+      th { background: #e7f2f7; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+      tbody tr:last-child td { border-bottom: 0; }
+      .status { display: inline-block; border-radius: 999px; padding: 0.25rem 0.6rem; background: #dff3f1; color: #075f59; font-weight: 650; }
+      #message { padding: 1.25rem; color: var(--muted); }
+      #message.error { color: var(--danger); }
+      footer { color: var(--muted); margin-top: 1.25rem; font-size: 0.95rem; }
+      code { font-family: Consolas, monospace; }
+      @media (max-width: 760px) {
+        .panel { overflow-x: auto; }
+        table { min-width: 760px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <div class="eyebrow">Community events service</div>
+          <h1>Harbourview events</h1>
+          <p class="lede">A small dashboard backed by the clean CSV through the local <code>/api/events</code> endpoint.</p>
+        </div>
+        <div class="summary"><span>Validated events</span><strong id="count">—</strong></div>
+      </header>
+
+      <section class="panel" aria-live="polite">
+        <div id="message">Requesting event data…</div>
+        <table id="events" hidden>
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Event</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Capacity</th>
+              <th>City</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+      <footer>Source: <code id="source">waiting for API response</code></footer>
+    </main>
+
+    <script>
+      const message = document.querySelector("#message");
+      const table = document.querySelector("#events");
+      const body = table.querySelector("tbody");
+
+      fetch("/api/events")
+        .then(async (response) => {
+          const payload = await response.json();
+          if (!response.ok) throw new Error(`${response.status}: ${payload.error}`);
+          return payload;
+        })
+        .then((payload) => {
+          document.querySelector("#count").textContent = payload.count;
+          document.querySelector("#source").textContent = payload.source;
+          body.replaceChildren(...payload.events.map((event) => {
+            const row = document.createElement("tr");
+            const values = [
+              event.event_id,
+              event.event_name,
+              event.category,
+              event.status,
+              event.capacity,
+              event.city,
+            ];
+
+            values.forEach((value, index) => {
+              const cell = document.createElement("td");
+              if (index === 0) {
+                const code = document.createElement("code");
+                code.textContent = value;
+                cell.append(code);
+              } else if (index === 3) {
+                const status = document.createElement("span");
+                status.className = "status";
+                status.textContent = value;
+                cell.append(status);
+              } else {
+                cell.textContent = value;
+              }
+              row.append(cell);
+            });
+            return row;
+          }));
+          message.hidden = true;
+          table.hidden = false;
+        })
+        .catch((error) => {
+          message.classList.add("error");
+          message.textContent = `Dashboard could not load: ${error.message}`;
+        });
+    </script>
+  </body>
+</html>
+

@@ -1,0 +1,22 @@
+{
+  "source": "Harbourview booking desk",
+  "received": "2026-11-28"
+  "updates": [
+    {
+      "event_name": "Data Clinic",
+      "field": "status",
+      "correct_value": "Confirmed"
+    },
+    {
+      "event_name": "Cloud Q&A",
+      "field": "capacity",
+      "correct_value": 15
+    },
+    {
+      "event_name": "Git Lab",
+      "field": "event_id",
+      "correct_value": "EVT-105"
+    }
+  ]
+}
+

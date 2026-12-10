@@ -1,0 +1,7 @@
+event_id,event_name,category,status,capacity,city
+EVT-101,Python Basics,Workshop,Confirmed,40,Dublin
+EVT-102,Design Jam,Workshop,Confirmed,30,Cork
+EVT-103,Data Clinic,Clinic,,25,Galway
+EVT-104,Cloud Q&A,Talk,Planned,-15,Dublin
+EVT-104,Git Lab,Workshop,Confirmed,35,Limerick
+
