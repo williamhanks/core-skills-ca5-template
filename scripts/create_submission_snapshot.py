@@ -78,7 +78,7 @@ ARTIFACT_PATHS = [
     "static/index.html",
 ]
 
-MANUAL_EVIDENCE = [
+SEPARATE_REQUIREMENTS = [
     "live vi operation and explanation of modes",
     "live Git CLI status, staged diff, commit, push and verification sequence",
     "live demonstration-service process and port 8000 evidence",
@@ -89,7 +89,7 @@ MANUAL_EVIDENCE = [
     "GitHub Issue comments, linked commit and closure state",
     "demonstration-service shutdown",
     "responsible final Codespace shutdown",
-    "video timing, clarity and submitted timestamps",
+    "video length, clarity and six-section timestamp list",
 ]
 
 
@@ -265,6 +265,21 @@ def normalise_repo_url(value: str) -> str:
     if value.startswith("git@github.com:"):
         value = "https://github.com/" + value.removeprefix("git@github.com:")
     return value
+
+
+def student_id_from_repository_url(value: str) -> str:
+    normalised = normalise_repo_url(value)
+    try:
+        parsed = urllib.parse.urlsplit(normalised)
+    except ValueError:
+        return "UNKNOWN"
+    if parsed.hostname and parsed.hostname.lower() != "github.com":
+        return "UNKNOWN"
+    parts = [part for part in parsed.path.strip("/").split("/") if part]
+    if len(parts) != 2:
+        return "UNKNOWN"
+    match = re.fullmatch(r"ca5-(\d{5})", parts[1], flags=re.IGNORECASE)
+    return match.group(1) if match else "UNKNOWN"
 
 
 def free_port() -> int:
@@ -523,8 +538,15 @@ def main() -> int:
     checks: list[dict[str, Any]] = []
     signals: dict[str, Any] = {}
 
+    git_signal, git_output = collect_git()
     handover_fields = parse_labelled_file(HANDOVER)
-    student_id = safe_student_id(handover_fields.get("Student ID", ""))
+    handover_student_id = safe_student_id(handover_fields.get("Student ID", ""))
+    repository_student_id = student_id_from_repository_url(str(git_signal.get("remote", "")))
+    student_id = (
+        handover_student_id
+        if handover_student_id != "UNKNOWN"
+        else repository_student_id
+    )
 
     with tempfile.TemporaryDirectory(prefix="ca5-snapshot-") as temp_name:
         build_root = Path(temp_name) / "snapshot"
@@ -686,13 +708,33 @@ def main() -> int:
             "checks/05_runtime_api_dashboard.txt",
         )
 
-        git_signal, git_output = collect_git()
         handover_repo_normalised = normalise_repo_url(repo_url)
         remote_normalised = normalise_repo_url(str(git_signal.get("remote", "")))
         repo_match = bool(handover_repo_normalised and remote_normalised) and handover_repo_normalised == remote_normalised
         git_signal["handover_repository_matches_remote"] = repo_match
         signals["git"] = git_signal
         write_text(build_root, "checks/06_git_repository.txt", git_output)
+        repository_name_pass = (
+            repository_student_id != "UNKNOWN"
+            and repository_student_id == student_id
+        )
+        signals["repository_identity"] = {
+            "remote_student_id": repository_student_id,
+            "reported_student_id": student_id,
+            "repository_name_matches_ca5_student_id": repository_name_pass,
+        }
+        add_check(
+            checks,
+            "repository_identity",
+            "Repository name and student ID",
+            "PASS" if repository_name_pass else "FAIL",
+            (
+                f"The origin repository is named ca5-{student_id}."
+                if repository_name_pass
+                else "The origin repository must be named ca5- followed by the same five-digit student ID."
+            ),
+            "checks/06_git_repository.txt",
+        )
         git_pass = (
             git_signal.get("inside_work_tree") is True
             and git_signal.get("working_tree_clean") is True
@@ -722,8 +764,8 @@ def main() -> int:
         )
 
         report: dict[str, Any] = {
-            "schema_version": "1.2",
-            "tool_version": "1.2.0",
+            "schema_version": "1.3",
+            "tool_version": "1.3.0",
             "assessment": "Core Skills CA5",
             "snapshot_mode": mode,
             "generated_at_utc": generated.isoformat(),
@@ -732,14 +774,14 @@ def main() -> int:
             "checks": checks,
             "signals": signals,
             "artifact_manifest": manifest,
-            "manual_evidence_not_verified": MANUAL_EVIDENCE,
+            "requirements_to_verify_separately": SEPARATE_REQUIREMENTS,
             "privacy_note": (
                 "The snapshot collects only named CA5 project artifacts and local check results. "
                 "It does not collect environment variables, shell history, tokens or unrelated files."
             ),
             "student_notice": (
-                "This is a completeness check, not a grade. It may miss problems, and a PASS or "
-                "READY result does not guarantee marks."
+                "This snapshot checks only the named technical items shown. It may not detect every "
+                "problem. Use the CA5 brief and checklist to verify all requirements before submission."
             ),
         }
 
@@ -750,16 +792,16 @@ def main() -> int:
             f"Student ID: {student_id}",
             f"Overall status: {overall}",
             "",
-            "Completeness check only: this is not a grade. It may miss problems, and a PASS or",
-            "READY result does not guarantee marks.",
+            "Snapshot scope: only the named technical items below are checked. The script may not",
+            "detect every problem. Use the CA5 brief and checklist to verify all requirements.",
             "",
-            "Automated checks:",
+            "Named technical checks:",
         ]
         summary_lines.extend(
             f"[{check['status']}] {check['label']}: {check['summary']}" for check in checks
         )
-        summary_lines.extend(["", "Manual/video evidence not verified by this snapshot:"])
-        summary_lines.extend(f"- {item}" for item in MANUAL_EVIDENCE)
+        summary_lines.extend(["", "Requirements the student must verify separately before submission:"])
+        summary_lines.extend(f"- {item}" for item in SEPARATE_REQUIREMENTS)
         summary_lines.extend(
             [
                 "",

@@ -1,6 +1,6 @@
 # CA5 submission snapshot
 
-The supplied snapshot script records a consistent technical view of the completed CA5 repository. It supports efficient verification and moderation; it does not calculate a grade and does not replace the narrated video, GitHub repository or Issue.
+The supplied snapshot script records a consistent technical view of the completed CA5 repository. This snapshot supports verification.
 
 ## Practice mode in class
 
@@ -12,7 +12,7 @@ python3 scripts/create_submission_snapshot.py --practice
 
 The resulting `CA5_Practice_Diagnostic_...zip` shows which technical checks currently pass. The final handover may be skipped in this mode. Do not upload a practice ZIP to Moodle.
 
-This is a completeness warning, not a mark or an answer checker. It can point out missing or undetected evidence, but it may miss other problems. A `PASS` does not promise that marks will be awarded.
+The snapshot checks only the named technical items shown. It can point out missing or undetected evidence, but it may miss other problems. Use the CA5 brief and checklist to verify all requirements.
 
 ## Final mode
 
@@ -49,7 +49,7 @@ The script intentionally does not collect environment variables, shell history, 
 - `checks/`: exact output or summaries from each technical check;
 - `artifacts/`: selected CA5 files with a SHA-256 manifest in `report.json`.
 
-SHA-256 is simply a digital fingerprint of a file. If even one byte changes, the fingerprint normally changes. It lets the lecturer check that a packaged artifact still matches the artifact recorded by the script; it does not reveal the file contents, calculate a grade or prove who created the work.
+SHA-256 is a digital fingerprint used to verify that a packaged file has not changed.
 
-The snapshot cannot prove live `vi` use, narration quality, private-port visibility, collaborator access, Issue closure or Codespace shutdown. Those remain video, GitHub or manual evidence.
+The script cannot inspect every CA5 requirement. The student must separately verify the required live actions, narration, GitHub access, Issue state, private-port visibility, shutdown actions and Moodle submission details against the brief and checklist.
 
